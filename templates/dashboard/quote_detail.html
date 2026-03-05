@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Quote {{ quote.order_no }} - Nbook.ai{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <h3 class="mb-3">Custom quote details</h3>
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="mb-2"><strong>Quote ID:</strong> {{ quote.order_no }}</div>
+        <div class="mb-2"><strong>Status:</strong> {{ quote.status }}</div>
+        {% if quote.image_paths %}
+          <div class="mb-2">
+            <strong>Reference photos:</strong>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              {% for img in quote.image_paths.split(',') if img %}
+                <img src="{{ url_for('static', filename='uploads/' ~ img) }}" class="rounded border" style="width:80px;height:80px;object-fit:cover;">
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+        <div class="mb-2"><strong>Client request:</strong><br>{{ quote.client_notes or '(not provided)' }}</div>
+        <div class="mb-2">
+          <strong>Add-ons:</strong>
+          {% if quote.needs_removal %}Removal{% endif %}
+          {% if quote.needs_builder %}{% if quote.needs_removal %} · {% endif %}Builder/extension{% endif %}
+          {% if not quote.needs_removal and not quote.needs_builder %}None{% endif %}
+        </div>
+        {% if quote.status == 'quoted' and quote.quoted_price %}
+          <hr>
+          <div class="mb-2"><strong>Quoted price:</strong> ¥{{ quote.quoted_price }}</div>
+          <div class="mb-0"><strong>Estimated duration:</strong> {{ quote.quoted_duration_minutes }} min</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if quote.status in ['pending', 'quoted'] %}
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Send / update quote</h5>
+          <form method="post">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+              {{ form.service_type_id.label(class="form-label") }}
+              {{ form.service_type_id(class="form-select") }}
+            </div>
+            <div class="mb-3">
+              {{ form.quoted_price.label(class="form-label") }}
+              {{ form.quoted_price(class="form-control") }}
+              <div class="form-text">Enter the final price (integer, your local currency).</div>
+            </div>
+            {{ form.submit(class="btn btn-primary") }}
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted">This quote has already been converted to a booking or has expired and can’t be edited.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

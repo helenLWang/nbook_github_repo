@@ -1,0 +1,135 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Booking {{ booking.order_no }} - Nbook.ai{% endblock %}
+{% block dashboard_title %}Booking details{% endblock %}
+{% block dashboard_content %}
+<div class="row">
+  <div class="col-md-8">
+    <div class="card mb-3">
+      <div class="card-header">
+        <h5 class="mb-0">Appointment</h5>
+      </div>
+      <div class="card-body">
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <div class="mb-2"><strong>Booking ID:</strong> {{ booking.order_no }}</div>
+            <div class="mb-2"><strong>Date:</strong> {{ booking.booking_date.strftime('%Y-%m-%d') }}</div>
+            <div class="mb-2"><strong>Time:</strong> {{ booking.start_time.strftime('%H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}</div>
+            <div class="mb-2"><strong>Duration:</strong> {{ booking.duration_minutes }} min</div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-2"><strong>Status:</strong>
+              <span class="badge {% if booking.status == 'confirmed' %}bg-success{% elif booking.status == 'completed' %}bg-primary{% elif booking.status == 'cancelled' %}bg-danger{% else %}bg-warning{% endif %}">
+                {% if booking.status == 'confirmed' %}Confirmed
+                {% elif booking.status == 'completed' %}Completed
+                {% elif booking.status == 'cancelled' %}Cancelled
+                {% else %}Pending{% endif %}
+              </span>
+            </div>
+            <div class="mb-2"><strong>Type:</strong> {% if booking.is_custom %}Custom (from quote){% else %}Standard{% endif %}</div>
+            {% if booking.service_type_id %}
+              <div class="mb-2"><strong>Service:</strong> {{ booking.service_type.name if booking.service_type else '-' }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">
+        <h5 class="mb-0">Client</h5>
+      </div>
+      <div class="card-body">
+        {% if booking.client_name %}
+          <div class="mb-2"><strong>Name:</strong> {{ booking.client_name }}</div>
+        {% endif %}
+        {% if booking.client_contact %}
+          <div class="mb-2"><strong>Contact:</strong> {{ booking.client_contact }}</div>
+        {% endif %}
+        {% if booking.client_notes %}
+          <div class="mb-2"><strong>Notes:</strong> {{ booking.client_notes }}</div>
+        {% endif %}
+        {% if booking.needs_removal %}
+          <div class="mb-2"><span class="badge bg-warning text-dark">Includes removal</span></div>
+        {% endif %}
+        {% if booking.needs_builder %}
+          <div class="mb-2"><span class="badge bg-info text-dark">Includes builder / extension</span></div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if booking.image_paths %}
+      <div class="card mb-3">
+        <div class="card-header">
+          <h5 class="mb-0">Reference photos</h5>
+        </div>
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-2">
+            {% for img in booking.image_paths.split(',') if img %}
+              <div class="position-relative">
+                <img src="{{ url_for('static', filename='uploads/' ~ img) }}" 
+                     class="booking-detail-image rounded border" 
+                     data-full-image="{{ url_for('static', filename='uploads/' ~ img) }}"
+                     data-image-name="{{ img }}"
+                     style="width:120px;height:120px;object-fit:cover;cursor:pointer;"
+                     title="Tap to view full image">
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">Actions</h5>
+      </div>
+      <div class="card-body">
+        <a href="{{ url_for('dashboard.bookings') }}" class="btn btn-outline-secondary w-100 mb-2">Back to bookings</a>
+        <a href="{{ url_for('dashboard.overview') }}" class="btn btn-outline-primary w-100">Back to calendar</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image preview modal -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="imageModalLabel">View photo</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="modalImage" src="" alt="Preview image" class="img-fluid" style="max-height: 70vh;">
+        <div class="mt-3">
+          <p class="text-muted small mb-2" id="imageName"></p>
+          <a id="downloadImage" href="" download class="btn btn-primary btn-sm">Save image</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    // Image preview
+    document.querySelectorAll('.booking-detail-image').forEach(img => {
+      img.addEventListener('click', function() {
+        const fullImage = this.getAttribute('data-full-image');
+        const imageName = this.getAttribute('data-image-name');
+        const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+        
+        document.getElementById('modalImage').src = fullImage;
+        document.getElementById('imageName').textContent = imageName;
+        document.getElementById('downloadImage').href = fullImage;
+        document.getElementById('downloadImage').download = imageName;
+        
+        modal.show();
+      });
+    });
+  </script>
+{% endblock %}
